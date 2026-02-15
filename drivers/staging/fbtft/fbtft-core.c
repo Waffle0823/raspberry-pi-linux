@@ -7,6 +7,7 @@
  *   broadsheetfb.c, Copyright (C) 2008, Jaya Kumar
  */
 
+#include "asm-generic/int-ll64.h"
 #include <linux/module.h>
 #include <linux/kernel.h>
 #include <linux/errno.h>
@@ -417,10 +418,16 @@ static int fbtft_fb_blank(int blank, struct fb_info *info)
 
 static void fbtft_ops_damage_range(struct fb_info *info, off_t off, size_t len)
 {
+	if (!len) return;
+
 	struct fbtft_par *par = info->par;
 
-	/* TODO: only mark changed area update all for now */
-	par->fbtftops.mkdirty(info, -1, 0);
+	u32 line_length = info->fix.line_length;
+	u32 start_row = off / line_length;
+	u32 end_row = (off + len - 1) / line_length;
+	u32 height = end_row - start_row + 1;
+
+	par->fbtftops.mkdirty(info, start_row, height);
 }
 
 static void fbtft_ops_damage_area(struct fb_info *info, u32 x, u32 y, u32 width, u32 height)
